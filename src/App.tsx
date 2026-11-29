@@ -1,0 +1,317 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Card } from './Card'
+import { createCardImage, downloadCard } from './lib/card-image'
+import { dateErrors, formatDate, formatTyping, localToday, parseDate } from './lib/date'
+import { buildShareUrl, compatibility, decodeFriend, elementKeys, elements, type ElementKey } from './lib/elements'
+import { dayPillar, hourPillar, type CivilDate } from './lib/saju'
+import { formatTimeTyping, parseTime, timeError } from './lib/time'
+
+type Reading = { date: CivilDate; hour?: ReturnType<typeof hourPillar> }
+
+function PillarText({ pillar: { stem, branch } }: { pillar: ReturnType<typeof dayPillar> | ReturnType<typeof hourPillar> }) {
+  return <><span className="cjk" lang="zh-Hant">{stem.hanja}{branch.hanja}</span> · <span className="cjk" lang="ko">{stem.ko}{branch.ko}</span> · {stem.roman}-{branch.roman}</>
+}
+
+
+const midnight = 'El día cambia a la medianoche según la hora civil. Si naciste entre las 23:00 y las 00:00, algunas escuelas usarían el día siguiente.'
+const relationLabels = { same: 'En sintonía', generating: 'Generación', controlling: 'Equilibrio' }
+
+function Wheel() {
+  return (
+    <div className="wheel" role="img" aria-label="Rueda de los cinco elementos: madera, fuego, tierra, metal y agua">
+      <div className="wheel-orbit" aria-hidden="true" />
+      <span className="wheel-center cjk" lang="zh-Hant" aria-hidden="true">五行</span>
+      {elementKeys.map(key => (
+        <span className={`wheel-node tone-${key} cjk`} key={key} lang="zh-Hant" aria-hidden="true">{elements[key].hanja}</span>
+      ))}
+    </div>
+  )
+}
+
+function Home({ friend, onResult, focusInput }: { friend?: ElementKey; onResult: (reading: Reading) => void; focusInput: boolean }) {
+  const [value, setValue] = useState('')
+  const [error, setError] = useState<keyof typeof dateErrors>()
+  const input = useRef<HTMLInputElement>(null)
+  const timeInput = useRef<HTMLInputElement>(null)
+  const [time, setTime] = useState('')
+  const [unknownTime, setUnknownTime] = useState(true)
+  const [invalidTime, setInvalidTime] = useState(false)
+
+  useEffect(() => {
+    if (focusInput) input.current?.focus()
+  }, [focusInput])
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const result = parseDate(value, localToday())
+    if ('error' in result) {
+      setError(result.error)
+      input.current?.focus()
+      return
+    }
+    const parsedTime = parseTime(unknownTime ? '' : time)
+    if (parsedTime.kind === 'invalid') {
+      setInvalidTime(true)
+      timeInput.current?.focus()
+      return
+    }
+
+    const hour = parsedTime.kind === 'valid'
+      ? hourPillar(dayPillar(result.date).cycleIndex % 10, parsedTime.hour, parsedTime.minute)
+      : undefined
+    onResult({ date: result.date, hour })
+  }
+
+  return (
+    <main className="home">
+      <section className="hero" aria-labelledby="hero-title">
+        <p className="eyebrow">Cinco elementos</p>
+        <h1 id="hero-title">Mi Saju</h1>
+        <p className="subtitle">Descubre el elemento de tu día de nacimiento.</p>
+        <Wheel />
+      </section>
+      <section className="entry">
+        {friend && (
+          <p className={`friend-banner tone-${friend}`}>
+            Tu amigo es {elements[friend].name} <span className="cjk" lang="zh-Hant">{elements[friend].hanja}</span>. Escribe tu fecha y comparen sus cartas.
+          </p>
+        )}
+        <form className="date-form" onSubmit={submit} noValidate autoComplete="off">
+          <label htmlFor="birth-date">Fecha de nacimiento</label>
+          <input
+            ref={input}
+            id="birth-date"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="DD/MM/AAAA"
+            value={value}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'date-help date-error' : 'date-help'}
+            onChange={event => {
+              const field = event.currentTarget
+              const nativeEvent = event.nativeEvent as InputEvent
+              const atEnd = field.selectionStart === field.value.length
+              setValue(formatTyping(field.value, atEnd && Boolean(nativeEvent.inputType?.startsWith('insert'))))
+              setError(undefined)
+            }}
+            onBlur={() => {
+              const result = parseDate(value, localToday())
+              if ('date' in result) setValue(formatDate(result.date))
+            }}
+          />
+          <p className="hint" id="date-help">Por ejemplo, 01/05/1990</p>
+          {error && <p role="alert" id="date-error" className="error">{dateErrors[error]}</p>}
+          <div className="time-field">
+            <label htmlFor="birth-time">Hora de nacimiento (opcional)</label>
+            <input
+              ref={timeInput}
+              id="birth-time"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="HH:MM"
+              value={time}
+              disabled={unknownTime}
+              aria-invalid={invalidTime}
+              aria-describedby={invalidTime ? 'time-help time-error' : 'time-help'}
+              onChange={event => {
+                setTime(formatTimeTyping(event.currentTarget.value))
+                setInvalidTime(false)
+              }}
+              onBlur={() => {
+                const parsed = parseTime(time)
+                if (parsed.kind === 'valid') setTime(parsed.formatted)
+              }}
+            />
+            <p className="hint" id="time-help">Formato de 24 horas, por ejemplo 14:30</p>
+            {invalidTime && <p className="error" role="alert" id="time-error">{timeError}</p>}
+            <label className="time-toggle">
+              <input
+                type="checkbox"
+                checked={unknownTime}
+                onChange={event => {
+                  const checked = event.currentTarget.checked
+                  setUnknownTime(checked)
+                  if (checked) {
+                    setTime('')
+                    setInvalidTime(false)
+                  }
+                }}
+              />
+              No la sé
+            </label>
+          </div>
+          <button className="button primary" type="submit">Descubrir mi elemento <span aria-hidden="true">→</span></button>
+        </form>
+        <p className="privacy">Calculamos tu elemento en tu navegador; tu fecha no se envía ni se guarda.</p>
+        <details>
+          <summary>¿Qué es esto?</summary>
+          <p>El saju (<span className="cjk" lang="ko">사주</span>) es una tradición coreana que interpreta cuatro pilares a partir del nacimiento. Tu carta usa el elemento del maestro del día (<span className="cjk" lang="zh-Hant">日干</span> / <span className="cjk" lang="ko">일간</span>), el primer carácter del pilar de tu día de nacimiento.</p>
+          <p>El día cambia a medianoche, aunque algunas escuelas cuentan desde las 23:00. Es un juego simbólico, para entretenerte.</p>
+        </details>
+      </section>
+    </main>
+  )
+}
+
+function Result({ reading: { date, hour }, friend, onReset }: { reading: Reading; friend?: ElementKey; onReset: () => void }) {
+  const pillar = dayPillar(date)
+  const { elementKey } = pillar
+  const element = elements[elementKey]
+  const relation = friend && compatibility(elementKey, friend)
+  const title = useRef<HTMLHeadingElement>(null)
+  const card = useRef<HTMLElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const image = useRef<Blob | null>(null)
+  const [preview, setPreview] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const [manualLink, setManualLink] = useState('')
+
+  useEffect(() => {
+    title.current?.focus()
+    window.scrollTo(0, 0)
+  }, [])
+
+  useEffect(() => {
+    if (!preview) return
+    dialog.current?.showModal()
+    return () => URL.revokeObjectURL(preview)
+  }, [preview])
+
+  async function cardAction(action: 'share' | 'download' | 'preview') {
+    if (!card.current || busy) return
+    setBusy(true)
+    setStatus('')
+    try {
+      const blob = image.current ?? await createCardImage(card.current, elementKey)
+      image.current = blob
+      const filename = `mi-saju-${element.id}.png`
+      if (action === 'preview') {
+        setPreview(URL.createObjectURL(blob))
+        return
+      }
+      if (action === 'share') {
+        const files = [new File([blob], filename, { type: 'image/png' })]
+        if (navigator.share && navigator.canShare?.({ files })) {
+          try {
+            await navigator.share({ files, title: 'Mi Saju', text: `Mi elemento es ${element.name} ${element.hanja}.` })
+            return
+          } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') return
+          }
+        }
+      }
+      downloadCard(blob, filename)
+    } catch {
+      setStatus('No se pudo crear la imagen. Inténtalo de nuevo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function shareComparison() {
+    const url = buildShareUrl(window.location.href, elementKey)
+    setStatus('')
+    setManualLink('')
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Mi Saju', text: `Soy ${element.name} ${element.hanja}. ¿Y tú? Descubre tu elemento y comparemos.`, url })
+        return
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setStatus('¡Enlace copiado! Pégalo donde quieras compartirlo.')
+    } catch {
+      setManualLink(url)
+    }
+  }
+
+  return (
+    <main className={`result ${friend ? 'comparison' : ''}`}>
+      <header className="result-header">
+        <div>
+          <p className="eyebrow">Tu resultado</p>
+          <h2 tabIndex={-1} ref={title}>Tu carta</h2>
+        </div>
+        <p className="birth-date">Nacimiento <time dateTime={`${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`}>{formatDate(date)}</time></p>
+      </header>
+      <div className="cards">
+        <div>
+          {friend && <p className="card-caption">Tu elemento</p>}
+          <Card element={elementKey} cardRef={card} />
+        </div>
+        {friend && (
+          <div>
+            <p className="card-caption">El elemento de tu amigo</p>
+            <Card element={friend} />
+          </div>
+        )}
+      </div>
+      {relation && (
+        <section className="relation">
+          <h3>{relationLabels[relation.kind]}{relation.kind !== 'same' && <> · <span className="cjk" lang="ko">{relation.kind === 'generating' ? '상생' : '상극'}</span></>}</h3>
+          <p>{relation.text}</p>
+        </section>
+      )}
+      {hour && (
+        <section className={`hour-pillar tone-${hour.elementKey}`} aria-labelledby="hour-pillar-title">
+          <h3 id="hour-pillar-title">Tu pilar de la hora</h3>
+          <p className="pillar-characters"><PillarText pillar={hour} /></p>
+          <p>Elemento del pilar <strong>{elements[hour.elementKey].name} <span className="cjk" lang="zh-Hant">{elements[hour.elementKey].hanja}</span></strong></p>
+          <p>En el saju, este pilar se asocia con tu lado más íntimo y con los años de madurez. Tómalo como un juego para imaginar esa parte de ti.</p>
+          {hour.isMidnightBoundary && <p>Entre las 23:00 y las 00:59, las escuelas difieren en qué día usar para este pilar. Aquí usamos el día que ingresaste, con cambio a medianoche.</p>}
+        </section>
+      )}
+      <details>
+        <summary>Cómo se calcula</summary>
+        <p>Tu pilar del día es <PillarText pillar={pillar} />. Su primer carácter determina tu elemento.</p>
+        <p>{midnight}</p>
+      </details>
+      <div className="actions">
+        <button className="button primary" disabled={busy} onClick={() => void cardAction('share')}>{busy ? 'Creando tu carta…' : 'Compartir mi carta'}</button>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="button secondary" disabled={busy} onClick={() => void cardAction('download')}>Guardar imagen</button>
+          <button className="button secondary" disabled={busy} onClick={() => void cardAction('preview')}>Ver imagen</button>
+        </div>
+        <button className="button secondary" onClick={() => void shareComparison()}>Compara con un amigo</button>
+        <p className="hint text-center">El enlace solo lleva tu elemento, nunca tu fecha.</p>
+        <p className="status" role="status">{status}</p>
+        {manualLink && (
+          <label className="manual-link">Copia este enlace para compartirlo:
+            <input readOnly value={manualLink} ref={field => { field?.focus(); field?.select() }} />
+          </label>
+        )}
+        <button className="reset" onClick={onReset}>Probar otra fecha</button>
+      </div>
+      <dialog ref={dialog} aria-labelledby="preview-title" onClose={() => setPreview('')}>
+        <div className="preview-heading">
+          <h3 id="preview-title">Tu carta</h3>
+          <form method="dialog"><button className="button secondary" autoFocus>Cerrar</button></form>
+        </div>
+        {preview && <img src={preview} alt={`Carta de Mi Saju con tu elemento ${element.name}`} width="1080" height="1920" />}
+        <p>Mantén pulsada la imagen y elige «Guardar imagen».</p>
+      </dialog>
+    </main>
+  )
+}
+
+export default function App() {
+  const [reading, setReading] = useState<Reading | null>(null)
+  const [reset, setReset] = useState(false)
+  const [friend] = useState(() => decodeFriend(window.location.search))
+  return (
+    <>
+      <header className="brand"><span className="seal cjk" lang="zh-Hant">四柱</span><span>MI SAJU</span></header>
+      {reading
+        ? <Result reading={reading} friend={friend} onReset={() => { setReset(true); setReading(null) }} />
+        : <Home friend={friend} onResult={setReading} focusInput={reset} />}
+    </>
+  )
+}

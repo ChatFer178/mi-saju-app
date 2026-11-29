@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "Mi Saju",
+  "short_name": "Mi Saju",
+  "lang": "es",
+  "description": "Descubre el elemento de tu día de nacimiento.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2eade",
+  "theme_color": "#f2eade",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
