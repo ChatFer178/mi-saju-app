@@ -6,3 +6,6 @@ dist/
 .agents/
 .aws/
 .codex/
+.env
+*.log
+screenshots*/
