@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Card } from './Card'
 import { createCardImage, downloadCard } from './lib/card-image'
 import { dateErrors, formatDate, formatTyping, localToday, parseDate } from './lib/date'
@@ -40,6 +40,10 @@ function Home({ friend, onResult, focusInput }: { friend?: ElementKey; onResult:
   useEffect(() => {
     if (focusInput) input.current?.focus()
   }, [focusInput])
+
+  useLayoutEffect(() => {
+    if (!unknownTime) timeInput.current?.focus()
+  }, [unknownTime])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -174,7 +178,7 @@ function Result({ reading: { date, hour, alternative }, friend, onReset }: { rea
   const card = useRef<HTMLElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const image = useRef<Blob | null>(null)
-  const pendingImage = useRef<Promise<Blob | null> | null>(null)
+  const pendingImage = useRef<Promise<Blob> | null>(null)
   const manualField = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState('')
   const [busy, setBusy] = useState(false)
@@ -186,13 +190,28 @@ function Result({ reading: { date, hour, alternative }, friend, onReset }: { rea
     window.scrollTo(0, 0)
   }, [])
 
-  useEffect(() => {
-    if (!card.current) return
-    pendingImage.current = createCardImage(card.current, elementKey).then(blob => {
-      image.current = blob
-      return blob
-    }).catch(() => null)
+  const prepareImage = useCallback((node: HTMLElement) => {
+    pendingImage.current ??= createCardImage(node, elementKey)
+      .then(blob => {
+        image.current = blob
+        return blob
+      })
+      .finally(() => { pendingImage.current = null })
+    return pendingImage.current
   }, [elementKey])
+
+  useEffect(() => {
+    function prepareWhenIdle() {
+      if (card.current && !image.current) void prepareImage(card.current).catch(() => {})
+    }
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(prepareWhenIdle)
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(prepareWhenIdle, 150)
+    return () => window.clearTimeout(id)
+  }, [prepareImage])
 
   useEffect(() => {
     if (!manualLink) return
@@ -212,8 +231,9 @@ function Result({ reading: { date, hour, alternative }, friend, onReset }: { rea
     setStatus('')
     try {
       const wasReady = image.current !== null
-      const blob = image.current ?? await pendingImage.current ?? await createCardImage(card.current, elementKey)
-      image.current = blob
+      const blob = image.current
+        ?? await pendingImage.current?.catch(() => null)
+        ?? await prepareImage(card.current)
       const filename = `mi-saju-${element.id}.png`
       if (action === 'preview') {
         setPreview(URL.createObjectURL(blob))
@@ -298,13 +318,11 @@ function Result({ reading: { date, hour, alternative }, friend, onReset }: { rea
           <p className="pillar-characters"><PillarText pillar={hour} /></p>
           <p>Elemento del pilar <strong>{elements[hour.elementKey].name} <span className="cjk" lang="zh-Hant">{elements[hour.elementKey].hanja}</span></strong></p>
           <p>En el saju, este pilar se asocia con tu lado más íntimo y con los años de madurez. Tómalo como un juego para imaginar esa parte de ti.</p>
-          {alternative ? (
+          {alternative && (
             <>
               <p>Entre las 23:00 y las 23:59, muchas escuelas usan el tronco de la hora <span className="cjk" lang="zh-Hant">子</span> del día siguiente. Mi Saju usa el del día civil que ingresaste.</p>
               <p>Otras escuelas: <PillarText pillar={alternative} />.</p>
             </>
-          ) : hour.isMidnightBoundary && (
-            <p>Entre las 23:00 y las 00:59, las escuelas difieren en qué día usar para este pilar. Aquí usamos el día que ingresaste, con cambio a medianoche.</p>
           )}
         </section>
       )}

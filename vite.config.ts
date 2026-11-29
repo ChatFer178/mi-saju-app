@@ -12,8 +12,12 @@ function siteMetadata(value: string | undefined, base: string): Plugin {
     if (!site.pathname.endsWith('/')) site.pathname += '/'
   }
 
+  let publicDir: string
   return {
     name: 'mi-saju-site-metadata',
+    configResolved(config) {
+      publicDir = config.publicDir
+    },
     transformIndexHtml() {
       const tags: HtmlTagDescriptor[] = [
         { tag: 'meta', injectTo: 'head', attrs: { property: 'og:image', content: site ? new URL('og.png', site).href : './og.png' } },
@@ -33,8 +37,11 @@ function siteMetadata(value: string | undefined, base: string): Plugin {
       const absoluteBase = /^\/(?!\/)/.test(base) ? base : undefined
       const home = site?.href ?? absoluteBase ?? './'
       const href = home.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-      const template = await readFile(resolve('public/404.html'), 'utf8')
-      this.emitFile({ type: 'asset', fileName: '404.html', source: template.replace('href="./"', () => `href="${href}"`) })
+      if (!publicDir) this.error('Se necesita publicDir para generar la página 404.')
+      const template = await readFile(resolve(publicDir, '404.html'), 'utf8')
+      const homeMarker = 'href="./"'
+      if (!template.includes(homeMarker)) this.error(`La plantilla 404.html no contiene el enlace de inicio ${homeMarker}.`)
+      this.emitFile({ type: 'asset', fileName: '404.html', source: template.replace(homeMarker, () => `href="${href}"`) })
     },
   }
 }

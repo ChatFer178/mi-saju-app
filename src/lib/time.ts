@@ -1,4 +1,4 @@
-export const timeError = 'Escribe la hora como HH:MM, por ejemplo 14:30.'
+export const timeError = 'Escribe la hora en formato de 24 horas, por ejemplo 14:30 o 1430.'
 
 export function parseTime(input: string) {
   const value = input.trim()
