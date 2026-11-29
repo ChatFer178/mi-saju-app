@@ -4,7 +4,7 @@ export function parseTime(input: string) {
   const value = input.trim()
   if (!value) return { kind: 'empty' } as const
 
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value)
+  const match = /^(\d{1,2}):?(\d{2})$/.exec(value)
   if (!match) return { kind: 'invalid' } as const
 
   const hour = Number(match[1])
@@ -20,5 +20,5 @@ export function parseTime(input: string) {
 }
 
 export function formatTimeTyping(value: string): string {
-  return value.replace(/^(\d{2})(\d{1,2})$/, '$1:$2')
+  return value.replace(/^(\d{2})(\d{2})$/, '$1:$2')
 }

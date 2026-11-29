@@ -163,11 +163,10 @@ details p { color: var(--muted); font-size: .92rem; margin: 0 0 .7rem; }
 
 .result { width: min(100% - 2rem, 25rem); padding-top: 1rem; }
 .result-header { display: flex; align-items: end; justify-content: space-between; gap: .5rem; margin-bottom: 1.1rem; }
-.result-header h2 { font-size: clamp(2.6rem, 8vw, 4rem); letter-spacing: -.055em; margin-top: .3rem; }
+.result-header h1 { font-size: clamp(2.6rem, 8vw, 4rem); letter-spacing: -.055em; margin: .3rem 0 0; }
 .birth-date { color: var(--muted); font-size: .85rem; text-align: right; }
 .birth-date time { display: block; font-variant-numeric: tabular-nums; }
 .cards { display: grid; gap: 1rem; }
-.card-caption { color: var(--muted); font-size: .88rem; margin-bottom: .35rem; }
 .card-frame { container-type: inline-size; }
 .element-card {
   box-sizing: border-box;
@@ -195,17 +194,17 @@ details p { color: var(--muted); font-size: .92rem; margin: 0 0 .7rem; }
 .card-label, .element-card footer { letter-spacing: .25em; font-size: 3cqw; color: var(--accent); }
 .card-hanja { font-size: 30cqw; line-height: 1.16; color: var(--accent); margin-top: 5cqw; }
 .card-hangul { font-size: 7cqw; line-height: 1.4; color: var(--accent); }
-.element-card h3 { font-size: 10cqw; font-style: italic; line-height: 1.15; font-weight: 400; }
+.element-card h2 { font-size: 10cqw; font-style: italic; line-height: 1.15; font-weight: 400; }
 .card-rule { width: 14cqw; height: 1px; background: var(--accent); margin: 5cqw auto; }
 .card-copy { font-size: 4.5cqw; line-height: 1.58; text-align: left; }
 .element-card footer { margin-top: auto; padding-top: 3cqw; }
 .relation {
   background: var(--paper);
   border: 1px solid var(--line);
-  margin-top: 1rem;
+  margin-bottom: 1rem;
   padding: 1rem;
 }
-.relation h3 { font-family: var(--serif); font-size: 1.35rem; margin-bottom: .3rem; }
+.relation h2 { font-family: var(--serif); font-size: 1.35rem; margin-bottom: .3rem; }
 .actions { display: grid; gap: .55rem; margin-top: 1rem; }
 .status:empty { position: absolute; }
 .manual-link input { font-weight: 400; }
@@ -225,11 +224,20 @@ dialog {
 }
 dialog::backdrop { background: #21170dba; }
 .preview-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
-.preview-heading h3 { font: 1.5rem var(--serif); }
+.preview-heading h2 { font: 1.5rem var(--serif); }
 dialog img { display: block; width: auto; height: auto; max-width: 100%; max-height: 68dvh; margin-inline: auto; }
 dialog > p { text-align: center; font-size: .85rem; margin-top: .5rem; }
 
+.comparison-card { display: none; }
+.comparison-summary { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-block: .75rem; }
+.comparison-summary > div { border: 1px solid var(--line); padding: .5rem; }
+.comparison-summary dt { font-size: .78rem; color: var(--muted); }
+.comparison-summary dd { color: var(--tone); font-weight: 600; }
+.relation-direction { font-weight: 600; margin-bottom: .3rem; }
+
 @media (min-width: 42rem) {
+  .comparison-summary { display: none; }
+  .comparison-card { display: block; }
   .comparison { width: min(100% - 3rem, 49rem); }
   .comparison .cards { grid-template-columns: 1fr 1fr; }
   .comparison .actions { max-width: 29rem; margin-inline: auto; }
@@ -248,7 +256,8 @@ dialog > p { text-align: center; font-size: .85rem; margin-top: .5rem; }
   .wheel-node { width: 2.65rem; font-size: 1.3rem; }
 }
 
-.time-field { margin-top: 1rem; }
+.time-field { margin-top: 1rem; min-width: 0; }
+.time-field legend { font-weight: 600; }
 .time-field input[type="text"] { max-width: 10rem; }
 .time-field input:disabled { background: #f2eade; border-color: var(--line); }
 .time-field .time-toggle {
@@ -273,6 +282,6 @@ dialog > p { text-align: center; font-size: .85rem; margin-top: .5rem; }
   margin-top: 1rem;
   padding: 1rem;
 }
-.hour-pillar h3 { font: 1.35rem var(--serif); }
+.hour-pillar h2 { font: 1.35rem var(--serif); }
 .hour-pillar p { margin-top: .45rem; font-size: .92rem; }
 .hour-pillar .pillar-characters { color: var(--tone); font-size: 1.05rem; }

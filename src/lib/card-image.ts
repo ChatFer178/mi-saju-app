@@ -7,7 +7,7 @@ export async function createCardImage(card: HTMLElement, element: ElementKey): P
     document.fonts.load('1em "MiSaju CJK"', hanja + ko),
   ])
   const { toBlob } = await import('html-to-image')
-  const blob = await toBlob(card, { canvasWidth: 360, canvasHeight: 640, pixelRatio: 3 })
+  const blob = await toBlob(card, { canvasWidth: 360, canvasHeight: 640, pixelRatio: 3, style: { borderRadius: '0', boxShadow: 'none' } })
   if (!blob) throw new Error('No se pudo crear el PNG.')
   return blob
 }

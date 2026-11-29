@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayPillar, hourPillar, julianDayNumber, sexagenaryIndex } from './saju'
+import { alternativeHourPillar, dayPillar, hourPillar, julianDayNumber, sexagenaryIndex } from './saju'
 
 describe('Julian day and original day pillar', () => {
   it.each([
@@ -82,5 +82,19 @@ describe('hour pillar from the same civil day', () => {
       const { stem, branch } = hourPillar(dayStemIndex, 0, 0)
       expect(stem.hanja + branch.hanja).toBe(hanja)
     }
+  })
+})
+
+describe('alternative late 子 hour', () => {
+  it.each([
+    [0, 0, '丙子'], [4, 30, '甲子'], [9, 59, '甲子'],
+  ])('uses the next day stem for index %i at 23:%i', (index, minute, expected) => {
+    const alternative = alternativeHourPillar(index, 23, minute)
+    expect(alternative?.stem.hanja + (alternative?.branch.hanja ?? '')).toBe(expected)
+    expect(alternative).not.toEqual(hourPillar(index, 23, minute))
+  })
+
+  it.each([0, 1, 22])('omits the alternative at hour %i', hour => {
+    expect(alternativeHourPillar(0, hour, 59)).toBeUndefined()
   })
 })

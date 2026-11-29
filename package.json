@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "preview": "vite preview",
+    "make:icons": "node scripts/make-icons.mjs",
     "make:og": "node scripts/make-og.mjs",
     "subset:fonts": "python3 scripts/subset-fonts.py"
   },

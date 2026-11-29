@@ -16,10 +16,16 @@ index, font = next(
     (index, font) for index, font in enumerate(collection.fonts)
     if font["name"].getDebugName(1) == "Noto Serif CJK KR"
 )
+def cjk_text(path):
+    source = path.read_text(encoding="utf-8")
+    source = re.sub(r"/\*.*?\*/|^[ \t]*//[^\n]*", "", source, flags=re.DOTALL | re.MULTILINE)
+    return re.findall(r"[\u3400-\u9fff\uac00-\ud7a3]", source)
+
+
 glyphs = sorted({
     char for path in (root / "src").rglob("*")
     if path.suffix in {".ts", ".tsx"} and not path.name.endswith(".test.ts")
-    for char in re.findall(r"[\u3400-\u9fff\uac00-\ud7a3]", path.read_text(encoding="utf-8"))
+    for char in cjk_text(path)
 })
 cmap = font.getBestCmap()
 missing = [char for char in glyphs if ord(char) not in cmap]
