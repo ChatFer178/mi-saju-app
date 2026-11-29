@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alternativeHourPillar, dayPillar, hourPillar, julianDayNumber, sexagenaryIndex } from './saju'
+import { dayPillar, hourPillar, julianDayNumber, sexagenaryIndex } from './saju'
 
 describe('Julian day and original day pillar', () => {
   it.each([
@@ -51,24 +51,25 @@ describe('Julian day and original day pillar', () => {
   })
 })
 
-describe('hour pillar from the same civil day', () => {
+describe('hour pillar (五鼠遁)', () => {
   it.each([
     [2024, 1, 1, 22, 59, '乙亥', 'wood', false],
-    [2024, 1, 1, 23, 0, '甲子', 'wood', true],
-    [2024, 1, 1, 0, 0, '甲子', 'wood', true],
-    [2024, 1, 1, 0, 59, '甲子', 'wood', true],
+    [2024, 1, 1, 23, 0, '丙子', 'fire', true],
+    [2024, 1, 1, 23, 59, '丙子', 'fire', true],
+    [2024, 1, 1, 0, 0, '甲子', 'wood', false],
+    [2024, 1, 1, 0, 59, '甲子', 'wood', false],
     [2024, 1, 1, 1, 0, '乙丑', 'wood', false],
     [2024, 1, 1, 12, 0, '庚午', 'metal', false],
-    [2000, 1, 1, 0, 30, '壬子', 'water', true],
-    [2000, 1, 1, 23, 30, '壬子', 'water', true],
+    [2000, 1, 1, 0, 30, '壬子', 'water', false],
+    [2000, 1, 1, 23, 30, '甲子', 'wood', true],
     [2000, 1, 1, 13, 0, '己未', 'earth', false],
     [1990, 5, 1, 8, 0, '壬辰', 'water', false],
-    [2024, 1, 2, 23, 59, '丙子', 'fire', true],
-  ])('%i-%i-%i at %i:%i yields %s (%s), boundary %s', (year, month, day, hour, minute, hanja, elementKey, isMidnightBoundary) => {
+    [2024, 1, 2, 23, 59, '戊子', 'earth', true],
+  ])('%i-%i-%i at %i:%i yields %s (%s), next-day stem %s', (year, month, day, hour, minute, hanja, elementKey, usesNextDayStem) => {
     const civilDay = dayPillar({ year, month, day })
     const result = hourPillar(civilDay.cycleIndex % 10, hour, minute)
     expect(result.stem.hanja + result.branch.hanja).toBe(hanja)
-    expect(result).toMatchObject({ elementKey, isMidnightBoundary })
+    expect(result).toMatchObject({ elementKey, usesNextDayStem })
   })
 
   it.each([
@@ -83,18 +84,12 @@ describe('hour pillar from the same civil day', () => {
       expect(stem.hanja + branch.hanja).toBe(hanja)
     }
   })
-})
 
-describe('alternative late 子 hour', () => {
   it.each([
-    [0, 0, '丙子'], [4, 30, '甲子'], [9, 59, '甲子'],
-  ])('uses the next day stem for index %i at 23:%i', (index, minute, expected) => {
-    const alternative = alternativeHourPillar(index, 23, minute)
-    expect(alternative?.stem.hanja + (alternative?.branch.hanja ?? '')).toBe(expected)
-    expect(alternative).not.toEqual(hourPillar(index, 23, minute))
-  })
-
-  it.each([0, 1, 22])('omits the alternative at hour %i', hour => {
-    expect(alternativeHourPillar(0, hour, 59)).toBeUndefined()
+    [0, '丙子'], [1, '戊子'], [2, '庚子'], [3, '壬子'], [4, '甲子'],
+    [5, '丙子'], [6, '戊子'], [7, '庚子'], [8, '壬子'], [9, '甲子'],
+  ])('maps day stem %i to %s at 23:30', (dayStemIndex, expected) => {
+    const { stem, branch } = hourPillar(dayStemIndex, 23, 30)
+    expect(stem.hanja + branch.hanja).toBe(expected)
   })
 })

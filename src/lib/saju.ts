@@ -43,20 +43,14 @@ export function dayPillar(date: CivilDate) {
 
 export function hourPillar(dayStemIndex: number, hour: number, minute: number) {
   const branchIndex = Math.floor((hour + 1) / 2) % 12
-  // Mi Saju keeps the civil day's stem at 23:xx. The alternative below uses the next day's 子-hour stem.
-  const stemIndex = ((dayStemIndex % 5) * 2 + branchIndex) % 10
-  const minutesSinceMidnight = hour * 60 + minute
+  // 五鼠遁 uses the next day's stem during the late 子 hour. The civil day pillar still changes at midnight.
+  const usesNextDayStem = hour * 60 + minute >= 23 * 60
+  const baseStemIndex = usesNextDayStem ? (dayStemIndex + 1) % 10 : dayStemIndex
+  const stemIndex = ((baseStemIndex % 5) * 2 + branchIndex) % 10
   return {
     stem: stems[stemIndex],
     branch: branches[branchIndex],
     elementKey: stemElements[stemIndex],
-    isMidnightBoundary: minutesSinceMidnight < 60 || minutesSinceMidnight >= 23 * 60,
+    usesNextDayStem,
   }
-}
-
-// Many schools following 야자시 or 조자시 use the next day's 子-hour stem at 23:xx.
-// This comparison leaves Mi Saju's civil day and primary hour pillar unchanged.
-export function alternativeHourPillar(dayStemIndex: number, hour: number, minute: number) {
-  if (hour !== 23) return undefined
-  return hourPillar((dayStemIndex + 1) % 10, hour, minute)
 }

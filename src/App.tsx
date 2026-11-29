@@ -3,17 +3,17 @@ import { Card } from './Card'
 import { createCardImage, downloadCard } from './lib/card-image'
 import { dateErrors, formatDate, formatTyping, localToday, parseDate } from './lib/date'
 import { buildShareUrl, compatibility, decodeFriend, elementKeys, elements, type ElementKey } from './lib/elements'
-import { alternativeHourPillar, dayPillar, hourPillar, type CivilDate } from './lib/saju'
+import { dayPillar, hourPillar, type CivilDate } from './lib/saju'
 import { formatTimeTyping, parseTime, timeError } from './lib/time'
 
-type Reading = { date: CivilDate; hour?: ReturnType<typeof hourPillar>; alternative?: ReturnType<typeof alternativeHourPillar> }
+type Reading = { date: CivilDate; hour?: ReturnType<typeof hourPillar> }
 
 function PillarText({ pillar: { stem, branch } }: { pillar: ReturnType<typeof dayPillar> | ReturnType<typeof hourPillar> }) {
   return <><span className="cjk" lang="zh-Hant">{stem.hanja}{branch.hanja}</span> · <span className="cjk" lang="ko">{stem.ko}{branch.ko}</span> · {stem.roman}-{branch.roman}</>
 }
 
 
-const midnight = 'El día cambia a la medianoche según la hora civil. Si naciste entre las 23:00 y las 00:00, algunas escuelas usarían el día siguiente.'
+const midnight = 'El pilar del día cambia a medianoche según la hora civil.'
 const relationLabels = { same: 'En sintonía', generating: 'Generación', controlling: 'Equilibrio' }
 
 function Wheel() {
@@ -66,7 +66,6 @@ function Home({ friend, onResult, focusInput }: { friend?: ElementKey; onResult:
       onResult({
         date: result.date,
         hour: hourPillar(stemIndex, hour, minute),
-        alternative: alternativeHourPillar(stemIndex, hour, minute),
       })
       return
     }
@@ -162,14 +161,14 @@ function Home({ friend, onResult, focusInput }: { friend?: ElementKey; onResult:
         <details>
           <summary>¿Qué es esto?</summary>
           <p>El saju (<span className="cjk" lang="ko">사주</span>) es una tradición coreana que interpreta cuatro pilares a partir del nacimiento. Tu carta usa el elemento del maestro del día (<span className="cjk" lang="zh-Hant">日干</span> / <span className="cjk" lang="ko">일간</span>), el primer carácter del pilar de tu día de nacimiento.</p>
-          <p>El día cambia a medianoche, aunque algunas escuelas cuentan desde las 23:00. Es un juego simbólico, para entretenerte.</p>
+          <p>{midnight} Es un juego simbólico, para entretenerte.</p>
         </details>
       </section>
     </main>
   )
 }
 
-function Result({ reading: { date, hour, alternative }, friend, onReset }: { reading: Reading; friend?: ElementKey; onReset: () => void }) {
+function Result({ reading: { date, hour }, friend, onReset }: { reading: Reading; friend?: ElementKey; onReset: () => void }) {
   const pillar = dayPillar(date)
   const { elementKey } = pillar
   const element = elements[elementKey]
@@ -318,12 +317,7 @@ function Result({ reading: { date, hour, alternative }, friend, onReset }: { rea
           <p className="pillar-characters"><PillarText pillar={hour} /></p>
           <p>Elemento del pilar <strong>{elements[hour.elementKey].name} <span className="cjk" lang="zh-Hant">{elements[hour.elementKey].hanja}</span></strong></p>
           <p>En el saju, este pilar se asocia con tu lado más íntimo y con los años de madurez. Tómalo como un juego para imaginar esa parte de ti.</p>
-          {alternative && (
-            <>
-              <p>Entre las 23:00 y las 23:59, muchas escuelas usan el tronco de la hora <span className="cjk" lang="zh-Hant">子</span> del día siguiente. Mi Saju usa el del día civil que ingresaste.</p>
-              <p>Otras escuelas: <PillarText pillar={alternative} />.</p>
-            </>
-          )}
+          {hour.usesNextDayStem && <p>De 23:00 a 23:59, el tronco de la hora se toma del día siguiente; tu elemento sigue siendo el de tu fecha.</p>}
         </section>
       )}
       <details>

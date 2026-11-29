@@ -3,7 +3,7 @@
 App estática en español. Calcula el elemento del tronco celeste del día de nacimiento y permite comparar dos cartas. Usa la fecha civil local y el calendario gregoriano. La fecha vive en la memoria de la página y la carta PNG y el enlace para amigos solo llevan información del elemento.
 
 
-La hora de nacimiento es opcional y se interpreta como hora local del reloj. El pilar de la hora usa bloques de dos horas y la regla 五鼠遁 para obtener el tronco a partir del día civil ingresado. En el bloque 子 (23:00–00:59) hay distintas convenciones. A las 23:00–23:59 Mi Saju conserva el tronco del día civil ingresado y muestra una segunda lectura para las escuelas que usan el tronco de la hora 子 del día siguiente (야자시/조자시). Según la escuela, también puede variar el momento en que cambia el pilar del día. El maestro del día cambia a medianoche y siempre determina el elemento de la carta. La hora y su pilar se excluyen del PNG y del enlace.
+La hora de nacimiento es opcional y se interpreta como hora local del reloj. El pilar de la hora usa bloques de dos horas y la regla 五鼠遁. De 23:00 a 23:59, la regla usa el tronco del día siguiente. De 00:00 a 22:59, usa el tronco del día ingresado. El pilar del día cambia a medianoche y el maestro del día siempre determina el elemento de la carta. La hora y su pilar se excluyen del PNG y del enlace.
 
 ## Desarrollo
 
