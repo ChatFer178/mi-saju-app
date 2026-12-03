@@ -24,6 +24,6 @@ Para regenerar la imagen social, ejecuta `npx playwright install chromium` y lue
 ## Deploy to GitHub Pages
 
 1. En el repositorio de destino, abre **Settings → Pages** y elige **GitHub Actions** como origen.
-2. En **Settings → Secrets and variables → Actions → Variables**, configura `VITE_BASE` como `/mi-saju/` para ese subdirectorio o `/` para un sitio en la raíz. Si se omite, se usan rutas de recursos relativas (`./`).
-3. Configura `VITE_SITE_URL` como la URL pública del sitio, por ejemplo `https://user.github.io/mi-saju/`. La compilación agrega la URL canónica, `og:url` y una URL absoluta para `og:image`. El flujo de GitHub Pages requiere esta variable. En compilaciones locales sin ella, se omiten las dos primeras etiquetas y se usa `./og.png` para la imagen.
+2. En **Settings → Secrets and variables → Actions → Variables**, usa `VITE_BASE=/mi-saju-app/` para ese subdirectorio o `VITE_BASE=/` para un sitio en la raíz. Si se omite, se usan rutas de recursos relativas (`./`).
+3. Configura `VITE_SITE_URL` como la URL pública del sitio, por ejemplo `https://chatfer178.github.io/mi-saju-app/`. La compilación agrega la URL canónica, `og:url` y una URL absoluta para `og:image`. El flujo de GitHub Pages requiere esta variable. En compilaciones locales sin ella, se omiten las dos primeras etiquetas y se usa `./og.png` para la imagen.
 4. En **Actions → Deploy to GitHub Pages**, ejecuta el flujo manualmente. Publica el directorio `dist/` después de pasar las pruebas y compilar.
